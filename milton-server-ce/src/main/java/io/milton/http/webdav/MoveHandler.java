@@ -108,6 +108,11 @@ public class MoveHandler implements ExistingEntityHandler {
 		} else {
 			boolean wasDeleted = false;
 			CollectionResource colDest = (CollectionResource) rDest;
+			// The initial authorisation check was on the source; finish the destination checks before changing anything
+			if (!handlerHelper.checkAuthorisation(manager, colDest, request, request.getMethod(), request.getAuthorization())) {
+				responseHandler.respondUnauthorised(colDest, response, request);
+				return;
+			}
 			// check if the dest exists
 			Resource rExisting = colDest.child(dest.name);
 			if (rExisting != null) {
@@ -121,6 +126,10 @@ public class MoveHandler implements ExistingEntityHandler {
 						if (rExisting instanceof DeletableResource) {
 							log.debug("deleting existing resource");
 							DeletableResource drExisting = (DeletableResource) rExisting;
+							if (!handlerHelper.checkAuthorisation(manager, drExisting, request, Method.DELETE, request.getAuthorization())) {
+								responseHandler.respondUnauthorised(colDest, response, request);
+								return;
+							}
 							if (deleteHelper.isLockedOut(request, drExisting)) {
 								log.debug("destination resource exists but is locked");
 								responseHandler.respondLocked(request, response, drExisting);
@@ -139,10 +148,6 @@ public class MoveHandler implements ExistingEntityHandler {
 			}
 			log.debug("process: moving resource to: " + rDest.getName());
 			try {
-				if( !handlerHelper.checkAuthorisation(manager, colDest, request, request.getMethod(), request.getAuthorization()) ) {
-					responseHandler.respondUnauthorised( colDest, response, request );
-					return ;
-				}
 				manager.getEventManager().fireEvent(new MoveEvent(resource, colDest, dest.name));
 				r.moveTo(colDest, dest.name);
 				manager.getEventManager().fireEvent(new AfterMoveEvent(resource, colDest, dest.name));

@@ -20,8 +20,10 @@
 package io.milton.http.json;
 
 import io.milton.http.Auth;
+import io.milton.http.HttpManager;
 import io.milton.http.Request;
 import io.milton.http.Request.Method;
+import io.milton.http.exceptions.NotAuthorizedException;
 import io.milton.http.http11.auth.DigestResponse;
 import io.milton.resource.DigestResource;
 import io.milton.resource.Resource;
@@ -116,6 +118,16 @@ public abstract class JsonResource implements DigestResource {
             }
         }
         return b;
+    }
+
+    /**
+     * Checks that the current user may perform the method on another resource, eg the destination folder of a move
+     */
+    protected void requireAuthorised(Resource other, Method method) throws NotAuthorizedException {
+        Request request = HttpManager.request();
+        if (!other.authorise(request, method, request.getAuthorization())) {
+            throw new NotAuthorizedException(method + " not permitted on: " + other.getName(), this);
+        }
     }
 
     @Override

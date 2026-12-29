@@ -66,6 +66,7 @@ public class CopyJsonResource extends JsonResource implements PostableResource{
         if( rDestParent == null ) throw new BadRequestException( wrapped, "The destination parent does not exist");
         if(rDestParent instanceof CollectionResource ) {
             CollectionResource colDestParent = (CollectionResource) rDestParent;
+            requireAuthorised( colDestParent, Method.COPY );
             if( colDestParent.child( pDest.getName()) == null ) {
                 try {
                     wrapped.copyTo( colDestParent, pDest.getName() );

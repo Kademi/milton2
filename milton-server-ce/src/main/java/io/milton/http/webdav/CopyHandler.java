@@ -91,6 +91,12 @@ public class CopyHandler implements ExistingEntityHandler {
 			responseHandler.respondConflict(resource, response, request, "Destination exists but is not a collection: " + dest);
 		} else {
 			log.debug("process: copy resource to: " + rDest.getName());
+			CollectionResource colDest = (CollectionResource) rDest;
+			// The initial authorisation check was on the source; finish the destination checks before changing anything
+			if (!handlerHelper.checkAuthorisation(manager, colDest, request, request.getMethod(), request.getAuthorization())) {
+				responseHandler.respondUnauthorised(colDest, response, request);
+				return;
+			}
 
 			Resource fDest = manager.getResourceFactory().getResource(dest.host, dest.url + "/" + dest.name);
 			if (handlerHelper.isLockedOut(request, fDest)) {
@@ -98,7 +104,6 @@ public class CopyHandler implements ExistingEntityHandler {
 				return;
 			} else {
 				boolean wasDeleted = false;
-				CollectionResource colDest = (CollectionResource) rDest;
 				Resource rExisting = colDest.child(dest.name);
 				if (rExisting != null) {
 					if (!canOverwrite(request)) {
@@ -134,13 +139,6 @@ public class CopyHandler implements ExistingEntityHandler {
 							}
 						}
 					}
-				}
-				
-				// The initial authorisation check is on the resource identified by the request URL. Now we need to check
-				// the resource identified in the dest header
-				if (!handlerHelper.checkAuthorisation(manager, colDest, request, request.getMethod(), request.getAuthorization())) {
-					responseHandler.respondUnauthorised(colDest, response, request);
-					return;
 				}
 				r.copyTo(colDest, dest.name);
 
