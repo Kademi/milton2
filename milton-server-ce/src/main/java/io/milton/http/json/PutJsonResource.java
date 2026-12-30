@@ -174,6 +174,7 @@ public class PutJsonResource extends JsonResource implements PostableResource {
                     log.trace("existing resource is not replaceable, will be deleted");
                     if (existing instanceof DeletableResource) {
                         DeletableResource dr = (DeletableResource) existing;
+                        requireAuthorised(dr, Method.DELETE);
                         dr.delete();
                         newResource = wrapped.createNew(newName, in, length, contentType);
                         log.trace("completed POST processing for file. Deleted, then created: " + newResource.getName());

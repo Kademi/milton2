@@ -21,10 +21,12 @@ package io.milton.http.json;
 
 import io.milton.common.Path;
 import io.milton.http.FileItem;
+import io.milton.http.HttpManager;
 import io.milton.http.Range;
 import io.milton.http.Request;
 import io.milton.http.Request.Method;
 import io.milton.http.ResourceFactory;
+import io.milton.http.UrlAdapterImpl;
 import io.milton.http.exceptions.BadRequestException;
 import io.milton.http.exceptions.ConflictException;
 import io.milton.http.exceptions.NotAuthorizedException;
@@ -77,6 +79,11 @@ public class MoveJsonResource extends JsonResource implements PostableResource {
         if( rDestParent == null ) throw new BadRequestException( wrapped, "The destination parent does not exist");
         if(rDestParent instanceof CollectionResource ) {
             CollectionResource colDestParent = (CollectionResource) rDestParent;
+            // a rename needs permission on the item only, eg an administrator of one website can rename it
+            Path source = Path.path( new UrlAdapterImpl().getUrl( HttpManager.request() ) ).getParent().getParent(); // as looked up, without /_DAV/MOVE
+            if( !Path.path( parentPath ).equals( source.getParent() ) ) {
+                requireAuthorised( colDestParent, Method.MOVE );
+            }
             if( colDestParent.child( pDest.getName()) == null ) {
                 try {
                     wrapped.moveTo( colDestParent, pDest.getName() );
